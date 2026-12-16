@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>cx ❤ lia · 恋爱日记</title>
+  <meta name="description" content="cx和lia的恋爱日记">
+  <meta name="theme-color" content="#8e2a4e">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="cx爱lia">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="hearts" aria-hidden="true"></canvas>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">cx <span class="heart-pulse">❤</span> lia</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">OUR LOVE STORY</p>
+      <h1 class="title"><span id="nameA">cx</span> <span class="heart-big">❤</span> <span id="nameB">lia</span></h1>
+      <p class="subtitle" id="subtitle">cx和lia的恋爱日记</p>
+      <p class="date-note" id="dateNote">始于 2026.09.19</p>
+    </section>
+
+    <section class="countdown">
+      <div class="card together">
+        <div class="card-label">我们已经在一起</div>
+        <div class="big-num"><span id="daysTogether">0</span><span class="unit">天</span></div>
+        <div class="card-detail" id="togetherDetail">已相伴 0 年 0 个月 0 天</div>
+      </div>
+
+      <div class="card next">
+        <div class="card-label" id="nextLabel">距离下次约会</div>
+        <div class="flip-row">
+          <div class="flip"><span class="flip-num" id="cd-d">0</span><span class="flip-label">天</span></div>
+          <div class="flip"><span class="flip-num" id="cd-h">00</span><span class="flip-label">时</span></div>
+          <div class="flip"><span class="flip-num" id="cd-m">00</span><span class="flip-label">分</span></div>
+          <div class="flip"><span class="flip-num" id="cd-s">00</span><span class="flip-label">秒</span></div>
+        </div>
+        <div class="card-detail" id="targetDate">点击设置日期 ✏️</div>
+      </div>
+    </section>
+
+    <section class="albums" id="albumsSection">
+      <h2 class="section-title">我们的约会 <span class="count" id="albumCount"></span></h2>
+      <div class="album-grid" id="albumGrid"></div>
+      <p class="empty" id="albumEmpty">在桌面新建数字文件夹（如「4」「5」）作为新约会，把照片拖进去 📸</p>
+    </section>
+
+    <section class="photos" id="photosSection">
+      <h2 class="section-title"><svg class="cat-ico" viewBox="0 0 100 46" width="78" height="36" fill="none" stroke="#ff7aa2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="12"/><path d="M13 16 L11 4 L21 9"/><path d="M35 16 L37 4 L27 9"/><circle cx="20" cy="23" r="1.4" fill="#ff7aa2" stroke="none"/><circle cx="28" cy="23" r="1.4" fill="#ff7aa2" stroke="none"/><path d="M12 26 h-7"/><path d="M12 30 h-7"/><circle cx="76" cy="24" r="12"/><path d="M65 16 L63 4 L73 9"/><path d="M87 16 L89 4 L79 9"/><circle cx="72" cy="23" r="1.4" fill="#ff7aa2" stroke="none"/><circle cx="80" cy="23" r="1.4" fill="#ff7aa2" stroke="none"/><path d="M88 26 h7"/><path d="M88 30 h7"/><path d="M50 36 C46 32 43 29 43 26 C43 22 46 20 48 20 C49 20 50 21 50 21 C50 21 51 20 52 20 C54 20 57 22 57 26 C57 29 54 32 50 36 Z" fill="#ff7aa2" stroke="none"/></svg><span class="count" id="photoCount"></span></h2>
+      <div class="masonry" id="photoGrid"></div>
+      <p class="empty" id="photoEmpty">不按约会分类的照片，拖进桌面 <b>「随手拍」</b> 文件夹 ✨</p>
+    </section>
+
+    <section class="videos" id="videosSection">
+      <h2 class="section-title">我们的视频 <span class="count" id="videoCount"></span></h2>
+      <div class="video-grid" id="videoGrid"></div>
+      <p class="empty" id="videoEmpty">把视频拖进桌面 <b>「视频」</b> 文件夹 🎬</p>
+    </section>
+
+    <section class="moments" id="momentsSection">
+      <h2 class="section-title">碎碎念 <span class="count" id="momentCount"></span></h2>
+      <div class="profile-bar">
+        <div class="avatar-picker" id="avatarPicker" title="点我切换男猫/女猫头像"></div>
+        <input type="text" id="profileName" class="profile-name" placeholder="设置昵称" maxlength="12">
+      </div>
+      <div class="moment-form">
+        <textarea id="momentText" class="moment-text" placeholder="说点什么…（支持纯文字，或点「加照片」配图）" maxlength="2000"></textarea>
+        <div class="moment-preview" id="momentPreview"></div>
+        <div class="moment-actions">
+          <label class="moment-add-photo">📷 加照片<input type="file" id="momentFile" accept="image/*" multiple hidden></label>
+          <button id="momentSend" class="moment-send">发布</button>
+        </div>
+      </div>
+      <div class="moment-list" id="momentList"></div>
+    </section>
+
+    <section class="messages" id="messagesSection">
+      <h2 class="section-title">留言板 <span class="count" id="msgCount"></span></h2>
+      <div class="msg-form">
+        <input type="text" id="msgName" class="msg-name" placeholder="你的名字（可选）" maxlength="20">
+        <textarea id="msgText" class="msg-text" placeholder="写下一句想对 ta 说的话…" maxlength="500"></textarea>
+        <button id="msgSend" class="msg-send">送出 💙</button>
+      </div>
+      <div class="msg-list" id="msgList"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>cx <span class="heart-pulse">❤</span> lia · 一起走过的每一天</p>
+  </footer>
+
+  <div class="album-view" id="albumView" aria-hidden="true">
+    <div class="av-top">
+      <button class="av-close" id="avClose" aria-label="关闭">✕</button>
+      <h2 class="av-title" id="avTitle"></h2>
+      <p class="av-desc" id="avDesc"></p>
+      <div class="av-nav">
+        <button class="av-nav-btn" id="avPrev">‹ 上一个</button>
+        <button class="av-nav-btn" id="avNext">下一个 ›</button>
+      </div>
+    </div>
+    <div class="av-stage" id="avStage">
+      <div class="av-track" id="avTrack"></div>
+      <button class="av-arrow av-arrow-prev" id="avArrowPrev" aria-label="上一张">‹</button>
+      <button class="av-arrow av-arrow-next" id="avArrowNext" aria-label="下一张">›</button>
+      <div class="av-dots" id="avDots"></div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lb-close" id="lbClose" aria-label="关闭">✕</button>
+    <button class="lb-nav lb-prev" id="lbPrev" aria-label="上一张">‹</button>
+    <div class="lb-stage">
+      <img id="lbImg" alt="">
+      <div class="lb-caption" id="lbCaption"></div>
+    </div>
+    <button class="lb-nav lb-next" id="lbNext" aria-label="下一张">›</button>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

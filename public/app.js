@@ -5,6 +5,26 @@
   const partnerB = cfg.partnerB || 'lia';
   const together = new Date((cfg.togetherDate || '2026-09-19') + 'T00:00:00');
 
+  // ---------- 云端后端（Supabase）----------
+  const SB_URL = 'https://lnjahwwvobivpocprvdq.supabase.co';
+  const SB_KEY = 'sb_publishable_ZYTmIkr65AlNoYnYFSH8Lg_nrKteDU2';
+  function sbHeaders(extra) {
+    const h = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
+    if (extra) Object.assign(h, extra);
+    return h;
+  }
+  function getEditPwd() { try { return localStorage.getItem('love_edit_pwd') || ''; } catch (e) { return ''; } }
+  function setEditPwd(v) { try { localStorage.setItem('love_edit_pwd', v); } catch (e) {} }
+  function clearEditPwd() { try { localStorage.removeItem('love_edit_pwd'); } catch (e) {} }
+  function askPwd() {
+    const el = document.getElementById('editPwd');
+    if (!el) return;
+    el.focus();
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    el.classList.add('pwd-flash');
+    setTimeout(() => el.classList.remove('pwd-flash'), 1200);
+  }
+
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function fmt(d) { return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()); }
 
@@ -741,7 +761,14 @@
   }
 
   async function loadMessages() {
-    if (window.ALBUMS) { renderMessages(window.MESSAGES || []); return; }
+    if (window.ALBUMS) {
+      try {
+        const res = await fetch(SB_URL + '/rest/v1/messages?select=*&order=time.desc', { headers: sbHeaders() });
+        if (res.ok) { renderMessages(await res.json()); return; }
+      } catch (e) {}
+      renderMessages(window.MESSAGES || []);
+      return;
+    }
     try {
       const res = await fetch('/api/messages');
       renderMessages(await res.json());
@@ -751,7 +778,28 @@
   async function sendMessage() {
     const text = msgText.value.trim();
     if (!text) return;
-    if (window.ALBUMS) { alert('静态版暂不支持留言'); return; }
+    if (window.ALBUMS) {
+      const pwd = getEditPwd();
+      if (!pwd) { alert('请先在上方输入「编辑密码」🔒（你们俩的专属口令）'); askPwd(); return; }
+      try {
+        const res = await fetch(SB_URL + '/rest/v1/messages', {
+          method: 'POST',
+          headers: sbHeaders({ 'Content-Type': 'application/json', 'x-edit-password': pwd }),
+          body: JSON.stringify({ id: Date.now(), name: msgName.value.trim(), text, time: Date.now() }),
+        });
+        if (res.ok) {
+          msgText.value = '';
+          msgName.value = '';
+          loadMessages();
+        } else if (res.status === 401 || res.status === 403) {
+          alert('编辑密码不对，请重新输入 🔒');
+          clearEditPwd(); askPwd();
+        } else {
+          alert('发送失败，请检查网络后重试');
+        }
+      } catch (e) { alert('发送失败，请检查网络后重试'); }
+      return;
+    }
     try {
       const res = await fetch('/api/messages', {
         method: 'POST',
@@ -771,6 +819,13 @@
   msgText.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   });
+
+  // 编辑密码：输一次就记住（存在本机浏览器里，换设备需重新输）
+  const editPwd = document.getElementById('editPwd');
+  if (editPwd) {
+    editPwd.value = getEditPwd();
+    editPwd.addEventListener('change', () => setEditPwd(editPwd.value.trim()));
+  }
 
   loadConfig();
   loadMessages();
@@ -803,7 +858,14 @@
 
   function renderAvatarPicker() { avatarPicker.innerHTML = catAvatar(profile.avatar); }
   async function loadProfile() {
-    if (window.ALBUMS) { profile = window.PROFILE || profile; renderAvatarPicker(); profileName.value = profile.nickname || ''; return; }
+    if (window.ALBUMS) {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem('love_profile')); } catch (e) {}
+      profile = (saved && saved.nickname !== undefined) ? saved : (window.PROFILE || profile);
+      renderAvatarPicker();
+      profileName.value = profile.nickname || '';
+      return;
+    }
     try {
       const cfg = await (await fetch('/api/config')).json();
       profile = cfg.profile || profile;
@@ -812,7 +874,7 @@
     } catch (e) {}
   }
   async function saveProfile() {
-    if (window.ALBUMS) return;
+    if (window.ALBUMS) { try { localStorage.setItem('love_profile', JSON.stringify(profile)); } catch (e) {} return; }
     try { await fetch('/api/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(profile) }); } catch (e) {}
   }
   avatarPicker.addEventListener('click', () => { profile.avatar = profile.avatar === 'female' ? 'male' : 'female'; renderAvatarPicker(); saveProfile(); });
@@ -868,15 +930,48 @@
     });
   }
   async function loadPosts() {
-    if (window.ALBUMS) { renderPosts(window.POSTS || []); return; }
+    if (window.ALBUMS) {
+      try {
+        const res = await fetch(SB_URL + '/rest/v1/posts?select=*&order=time.desc', { headers: sbHeaders() });
+        if (res.ok) { renderPosts(await res.json()); return; }
+      } catch (e) {}
+      renderPosts(window.POSTS || []);
+      return;
+    }
     try { renderPosts(await (await fetch('/api/posts')).json()); } catch (e) {}
   }
 
-  momentFile.addEventListener('change', () => {
-    Array.from(momentFile.files).slice(0, 9 - pendingPhotos.length).forEach((file) => {
+  function compressImage(file, maxDim, quality) {
+    return new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onload = () => { pendingPhotos.push({ name: file.name, data: reader.result }); renderMomentPreview(); };
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            const scale = Math.min(1, maxDim / Math.max(w, h));
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (e) { resolve(reader.result); }
+        };
+        img.onerror = () => resolve(reader.result);
+        img.src = reader.result;
+      };
+      reader.onerror = () => resolve(null);
       reader.readAsDataURL(file);
+    });
+  }
+  momentFile.addEventListener('change', () => {
+    const files = Array.from(momentFile.files).slice(0, 9 - pendingPhotos.length);
+    files.forEach((file) => {
+      compressImage(file, 1280, 0.82).then((dataUrl) => {
+        if (dataUrl) { pendingPhotos.push({ name: file.name, data: dataUrl }); renderMomentPreview(); }
+      });
     });
     momentFile.value = '';
   });
@@ -901,7 +996,30 @@
   async function sendPost() {
     const text = momentText.value.trim();
     if (!text && !pendingPhotos.length) return;
-    if (window.ALBUMS) { alert('静态版暂不支持发碎碎念'); return; }
+    if (window.ALBUMS) {
+      const pwd = getEditPwd();
+      if (!pwd) { alert('请先在上方输入「编辑密码」🔒（你们俩的专属口令）'); askPwd(); return; }
+      try {
+        const photos = pendingPhotos.map((p) => p.data);
+        const res = await fetch(SB_URL + '/rest/v1/posts', {
+          method: 'POST',
+          headers: sbHeaders({ 'Content-Type': 'application/json', 'x-edit-password': pwd }),
+          body: JSON.stringify({ id: Date.now(), nickname: profile.nickname, avatar: profile.avatar, text, photos, time: Date.now() }),
+        });
+        if (res.ok) {
+          momentText.value = '';
+          pendingPhotos = [];
+          renderMomentPreview();
+          loadPosts();
+        } else if (res.status === 401 || res.status === 403) {
+          alert('编辑密码不对，请重新输入 🔒');
+          clearEditPwd(); askPwd();
+        } else {
+          alert('发布失败，请检查网络后重试');
+        }
+      } catch (e) { alert('发布失败，请检查网络后重试'); }
+      return;
+    }
     try {
       const res = await fetch('/api/posts', {
         method: 'POST',

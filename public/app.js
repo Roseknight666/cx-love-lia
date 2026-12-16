@@ -251,7 +251,7 @@
       const img = document.createElement('img');
       img.src = p.url;
       img.alt = p.caption;
-      img.loading = 'lazy';
+      img.loading = 'eager';
       img.addEventListener('click', () => openLightbox(slideUrls, idx));
 
       slide.appendChild(img);
